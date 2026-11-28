@@ -31,6 +31,13 @@ It is read-only: `--apply` is an explicit no-op compatibility mode and never alt
 
 The independent `dsh-codex repair-session --json` preview is invoked directly from `$DSH_HOME\profiles\web\node_modules\dsh-codex\lib\bin.js`; do not route this gate through `dsh plugin exec` on Windows because that wrapper can leave a detached package-manager child after a cold build.
 
+## Post-upgrade tool and plugin-install gates
+
+- After switching runtimes, run one trivial programmatic tool call (for example `run_code` with `return 1;`) in a new session. A Windows `Job runner exited with exit code 1` can be the outer symptom of a worker module load failure: check that every `@deepseek-ai/*` package the subprocess worker imports resolves in the profile dependency tree at the runtime version (a missing sibling such as `dsh-error` raises `ERR_MODULE_NOT_FOUND`).
+- If profile `node_modules` or the lockfile were produced under another home (candidate or test home), check `node_modules/.modules.yaml` `virtualStoreDir` and every local `link:`/`file:` path in the lockfile before any `dsh plugin` command. Correct them only when they are actually stale; fixing only one leaves broken junctions and a half-applied install.
+- Install plugins at an exact version. Rehearse in an isolated `DSH_HOME` and port, keep the passing lockfile as the approved baseline, and gate cutover on direct dependencies, `@deepseek-ai/*` and the target plugin resolving exactly as in that baseline. Treat any downgrade as a risk. Before rolling back, save the lockfile the install actually produced and compare it by dependency graph; an install exit code of 0 is not acceptance.
+- When the agent itself runs inside the DSH being restarted, launch a detached switch script (stop listener, install, restart, verify, roll back on failure) that writes a result file, and wait on that file instead of the live session.
+
 ## Reboot and liveness safety on this host
 
 - The following D:/S: and 3080 conventions are MCC-specific. Apply them only where those disks, launchers and port actually exist; other Windows hosts and macOS must retain their own approved installation and startup mechanisms.
