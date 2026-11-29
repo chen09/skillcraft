@@ -1,6 +1,6 @@
 ---
 name: windows-powershell-safety
-description: Use when running commands in Windows PowerShell or generating DSH run_code programs, especially shell searches with `rg`, `git grep`, `Select-String`, `findstr`, Git revision path syntax, fixed-string patterns, quoted code snippets, native CLI arguments, npm/node/playwright commands, variable interpolation, commands copied from Bash, or calls to tools.grep and MCP browser tools. Prevents quoting, escaping, wildcard, pipeline, stderr, secret-log, and argument-boundary mistakes, JavaScript/JSON/regex/Windows-path escaping mistakes, missing current tool arguments such as pageId, and unsafe whole-program retries after partial effects.
+description: Use when running commands in Windows PowerShell or generating DSH run_code programs, especially shell searches with `rg`, `git grep`, `Select-String`, `findstr`, Git revision path syntax, fixed-string patterns, quoted code snippets, native CLI arguments, npm/node/playwright commands, variable interpolation, commands copied from Bash, or calls to tools.grep and MCP browser tools. Prevents quoting, escaping, wildcard, pipeline, stderr, secret-log, and argument-boundary mistakes, JavaScript/JSON/regex/Windows-path escaping mistakes, missing current tool arguments such as pageId, and unsafe whole-program retries after partial effects. Also use when editing text files on Windows, to prevent mixed CRLF/LF edits.
 ---
 
 # Windows PowerShell Safety
@@ -44,6 +44,59 @@ const broken = 'service_now_request\('; // JS loses the backslash; regex has an 
 - Required at pageId / MCP -32602 is argument validation, not a website, permission, or service-outage error. Correct only the missing argument and retry that read-only call.
 - An unauthenticated DSH root page is not a dead server. Use only an already authorized token URL when browser access is necessary; never restart a listening service or expose/search for credentials to solve an unrelated skill edit. Local user-skill text updates do not require browser login.
 
+## Chrome DevTools MCP: Missing Tools and Stdio Recovery
+
+Use this workflow when Chrome/CDP access is already authorized but `mcp__chrome_devtools__...` tools are absent from the current turn. Prefer a working injected tool or Chrome extension. This recovery path does not override an explicit policy denial or a request to stop browser control.
+
+### Inputs and Connection Workflow
+
+1. Inspect enabled MCP configuration without printing secrets. Check the configured local debugging port. Reuse a listening controlled Chrome; do not close other Chrome windows or launch duplicate profiles to fix a client problem. If no listener exists, launch Chrome through an allowed route with a persistent profile outside the repository and enough disk space. Ask the user to log in when they chose manual login.
+2. Separate package startup from MCP transport. Run the official package's `--version` directly through `exec_command` once before embedding npm/npx inside another process. If that succeeds, use the installed package instead of repeatedly downloading `@latest` in a nested child.
+3. Resolve the executable and package entrypoint at runtime. Use the current `package.json` `bin` field; never persist an `_npx` hash or a machine-specific executable path in a reusable client. A cache override is per command, not a global npm configuration change. Prefer existing usable caches; use a temporary cache with enough space when necessary.
+
+The following PowerShell preflight was the successful shape. Derive the script directory from the selected Node installation; verify it exists before use. A different Node distribution may expose a different npm layout.
+
+```powershell
+$taskNode = (Get-Command node.exe -ErrorAction Stop).Source
+$taskNpmCli = Join-Path (Split-Path -Parent $taskNode) 'node_modules\npm\bin\npx-cli.js'
+if (-not (Test-Path -LiteralPath $taskNpmCli)) { throw 'Discover this Node installation''s npm CLI before continuing' }
+$taskCache = Join-Path $env:TEMP ('chrome-mcp-npm-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $taskCache | Out-Null
+& $taskNode $taskNpmCli --cache $taskCache --yes chrome-devtools-mcp@latest --version
+if ($LASTEXITCODE -ne 0) { throw 'Package preflight failed; inspect its actual error before retrying' }
+$taskCandidates = @(
+    Get-ChildItem -LiteralPath (Join-Path $taskCache '_npx') -Directory |
+    ForEach-Object {
+        $taskManifest = Join-Path $_.FullName 'node_modules\chrome-devtools-mcp\package.json'
+        if (Test-Path -LiteralPath $taskManifest) { $taskManifest }
+    }
+)
+if ($taskCandidates.Count -ne 1) { throw 'Resolve one matching package rather than guessing its cache hash' }
+$taskPackage = Get-Content -LiteralPath $taskCandidates[0] -Raw | ConvertFrom-Json
+$taskEntry = Join-Path (Split-Path -Parent $taskCandidates[0]) $taskPackage.bin.'chrome-devtools-mcp'
+if (-not (Test-Path -LiteralPath $taskEntry)) { throw 'Package entrypoint missing' }
+# Use this argv in the temporary stdio MCP client. Do not compose a shell string.
+$taskServerArgv = @($taskNode, $taskEntry, '--browser-url=http://127.0.0.1:9222')
+```
+
+4. Start the resolved Node entrypoint directly from the temporary client with separate argv entries and piped stdin/stdout/stderr. Perform JSON-RPC `initialize`, then `notifications/initialized`, then `tools/list`. Use the advertised schemas before calling `list_pages`, `new_page`, `navigate_page`, `take_snapshot`, or `take_screenshot`; inspect every result and `isError`. Initialization alone is not completion.
+5. Keep the client alive between calls. Plain `exec_command` stdin can reach EOF immediately, so `for line in sys.stdin` is unreliable as a keepalive. The verified alternative was a temporary UTF-8 JSONL request file: the live client reads appended complete lines, waits briefly at EOF, and retains the same server session. The parent tool writes requests with structured JSON serialization. Keep credentials and generated PATs out of this request file.
+6. Read server stdout as newline-delimited JSON-RPC messages using a background reader and a queue, correlating responses by request ID. Drain stderr separately to prevent blocking; retain bounded diagnostics without secrets. Apply response deadlines and check child exit status early. Do not report a process that already exited as only a timeout, or send follow-up requests after failed initialization.
+7. Obtain current page IDs from `list_pages`; obtain element UIDs from a fresh snapshot. Do not reuse IDs from another server session. Open a foreground page only when the user requested a visible browser. Verify the requested URL and rendered content before claiming browser access or login.
+
+### Screenshot Output and Failure Recovery
+
+- If `take_screenshot(filePath=...)` cannot write, inspect the actual result instead of claiming that the file exists. The verified fallback was `take_screenshot` without `filePath`, consuming its MCP `image` content in memory, and having the parent PowerShell tool write decoded bytes with `[System.IO.File]::WriteAllBytes`. Never print base64 image data. Verify the file exists before embedding its absolute path.
+- Direct package preflight succeeded where npm launched inside the temporary Python client reported filesystem permission errors. This comparison proved an alternate startup path worked; it did not establish the OS-level cause. A generic npm permission error is not proof that Chrome, CDP, or the MCP server is unusable. Do not change ACLs, elevate, or keep trying unrelated caches without new evidence.
+- An extension or Windows Computer Use URL-identification failure belongs to that route. A separately authorized CDP route may still work. An explicit instruction to stop computer use must be respected; do not switch routes in that same turn to evade it.
+- The temporary client is disposable. Retain it only while the browser task continues; stop only its owned server process when finished. Do not kill Chrome, unrelated Node processes, or a DSH supervisor. Never depend on temporary scripts/cache paths being available in a future session.
+
+### Credentials and Verified Outcome
+
+- Prefer user-owned local credential files outside repositories. Derive their root from user/environment input and use one file per service. Read only credentials required for the authorized task. Never include passwords, PATs, OAuth secrets, or generated-key dialogs in snapshots, logs, reusable examples, or skill text. A username/password file is not an API PAT.
+- For a future repair, validate the current package version, schemas, requested page content, and output file again. Do not substitute this historical result or a `dry_run` for current verification.
+- Official entrypoint reference: https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/advanced-usage.md
+
 ## Browser UI Editing And Automation Gates
 
 - Rich designers (flow editors, Monaco-style inputs) may not commit synthetic text: `Input.insertText` after a JS selection can update only the visible DOM while the underlying definition keeps the old value, and a later save silently persists that old value. Use real input events instead: triple-click to select the field content, Backspace, per-character `Input.dispatchKeyEvent` with `text`, then Tab to commit. After saving, reload the page and read the server state (code view, definition, or API) to verify; the editor display alone is not proof.
@@ -61,6 +114,7 @@ const broken = 'service_now_request\('; // JS loses the backslash; regex has an 
 ## Verification
 
 From this skill directory, run node --check scripts/check_dsh_literals.mjs, then node scripts/check_dsh_literals.mjs. Both must exit0. The self-test uses synthetic fixed strings and compiles snippets without side effects; it does not invoke MCP or prove every provider schema.
+For the line-ending guard, also run node --check scripts/check_line_endings.mjs and node scripts/check_line_endings.mjs --self-test. The self-test is synthetic and does not modify files; it is not evidence that a repository's format or build checks passed.
 After editing, reload this skill through the official skill tool and verify the new trigger/sections are present. For new schema versions, refresh the contract examples from real read-only evidence rather than asserting that documentation prevents all errors.
 
 ## Default Checks
@@ -77,6 +131,26 @@ Before running a non-trivial PowerShell command, check these points:
 - Wrap generated output in `& { ... }` before piping a `foreach` loop.
 - For native CLIs that may write benign stderr (`npm`, `node`, `playwright`, `python`, `gh`), capture output explicitly and check `$LASTEXITCODE`.
 - For secret-bearing commands, write raw output to a temp log, redact before display, then remove the temp log.
+
+## Text Edits: Preserve Line Endings
+
+Before editing text files on Windows, inspect the applicable `.gitattributes`, `.editorconfig`, formatter settings, `git config --get core.autocrlf`, and `git ls-files --eol -- <affected paths>` inside the target repository. Use existing repository policy, not a blanket preference for LF or CRLF. Outside Git, inspect the existing file directly. An index reported as `i/lf` and a worktree reported as `w/crlf` is normal with checkout conversion, not mixed line endings.
+
+- Check the affected files before and after edits, and before staging/committing. Do not assume a targeted patch preserves CRLF: an editor or patch tool can insert LF into an otherwise CRLF file.
+- Run the read-only checker below against explicit affected UTF-8/ASCII text paths. It prints paths and counts, never file contents. Exit 0 means uniform LF/CRLF or no newlines; exit 1 means mixed endings or lone CR; exit 2 means a read/input error or unsupported NUL-containing input. It does not validate the project's preferred EOL style or formatting.
+- If the baseline is already mixed, record that before editing; do not blame the new patch without evidence. Stop before committing affected mixed files. Normalize only files in scope with the approved formatter/editor and recheck; ask before touching unrelated files or changing project-wide policy.
+- Preserve encoding/BOM and substantive contents during normalization. Run the project's formatter check plus `git diff --check` and inspect both working/staged diffs. A clean Git diff alone does not prove the physical worktree passes formatting: Git may normalize EOL on comparison.
+- Do not change global `core.autocrlf`, introduce `.gitattributes`/`.editorconfig` policy, run repository-wide conversion, or normalize secret/config files unless explicitly requested.
+
+```powershell
+# Set taskSkillDir to the discovered installed skill directory, and taskAffectedFiles to exact file paths.
+$taskChecker = Join-Path $taskSkillDir 'scripts/check_line_endings.mjs'
+node $taskChecker @taskAffectedFiles
+if ($LASTEXITCODE -ne 0) { throw 'Line-ending check failed; do not commit.' }
+# Also examine the eventual commit, not just the worktree.
+git diff --check
+git diff --cached --check
+```
 
 ## Literal Search Patterns
 
@@ -184,7 +258,6 @@ The bad form can fail with `An empty pipe element is not allowed`.
 ## Git Revision Paths
 
 Use a backtick before `:` when constructing `rev:path` inside an interpolated string.
-If this PowerShell text is embedded in a DSH run_code template literal, the backtick terminates the template; use concatenation such as `git show ($rev + ':' + $path)` instead.
 
 Good:
 
@@ -204,7 +277,6 @@ git show origin/main:src/components/atomic/ActiveTextField.tsx
 - Discover unfamiliar existing paths with the filesystem glob tool before reading; do not assume mirrored repositories use the same test directory. A failed read makes no file change, but earlier calls in the program may already have completed.
 - A read result may contain fewer lines than requested because of payload limits. Before any whole-file reconstruction, verify continuous line numbers through `totalLines`; continue with `offset = lastReturnedLine + 1` until complete. Never overwrite a long file from only the returned prefix. Prefer targeted edits; if an owned-only truncation occurs, stop, verify its exact path/lease, recover only that file from the known clean baseline and prove the tail/functions are intact before continuing.
 - In generated JavaScript program source, avoid hand-quoted single-quote strings containing prose apostrophes such as `don't`; bind text with a correctly serialized JSON string or safe double-quoted literal. Compile/pure-preflight generated source before any tool side effects. Parser rejection means no tools in that program ran; do not infer partial mutations from that rejection.
-- When filtering by time in PowerShell, convert both sides with `.ToUniversalTime()` before comparing. `[datetime]` parsing of API ISO timestamps and of a literal such as `'2026-11-26T01:16:23Z'` can yield local or UTC kinds, which silently shifts the cutoff by the UTC offset (9 hours in JST) and drops events. Alternatively keep ISO strings with `ConvertFrom-Json -DateKind String` and compare normalized UTC strings.
 - Check the exact native subcommand help before using an unverified flag in a mutation. GitHub CLI REST `gh api` uses a fully qualified endpoint and does not accept the `gh pr` subcommand's `--repo` flag.
 - Never use `git remote -v`, remote URL getters, or raw Git config output as routine repo orientation: URLs can contain embedded credentials. Supplied owner/repo, root, branch, status and commit ids suffice. If exposed, stop repeating it, report the fact without the value, and request human account handling rather than rotating credentials silently.
 - In Windows-only offline tests that redirect file logging into an owned temporary directory, close every owned handler before cleanup. Put `logging.shutdown()` or explicit handler closes in `finally` before `TemporaryDirectory` exits. Tests passing followed by a cleanup error is NOT a successful command; fix the harness and rerun without changing production code.
