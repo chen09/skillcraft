@@ -44,6 +44,13 @@ const broken = 'service_now_request\('; // JS loses the backslash; regex has an 
 - Required at pageId / MCP -32602 is argument validation, not a website, permission, or service-outage error. Correct only the missing argument and retry that read-only call.
 - An unauthenticated DSH root page is not a dead server. Use only an already authorized token URL when browser access is necessary; never restart a listening service or expose/search for credentials to solve an unrelated skill edit. Local user-skill text updates do not require browser login.
 
+## DSH Tool-Call Hygiene
+
+- A tool call must be a real call. Never type tool-call markup or JSON into the reply text: it executes nothing, shows the user raw markup, and looks like you stopped working. If a call cannot be made, say so plainly.
+- Check argument types before sending. Numbers and arrays are not strings: `timeoutMs`, `limit`, `offset` take numbers, `todos` takes an array. A schema rejection ("must be a number") means nothing ran; fix the type and retry once, do not resend the identical call.
+- When the user must choose, call the host's structured choice control (for example `ask_user_question`) with the recommended option first. Fall back to a lettered text list only if the control is unavailable, and say why.
+- Finish every reply. If output may be cut off, put the conclusion and the decision needed first.
+
 ## Browser UI Editing And Automation Gates
 
 - Rich designers (flow editors, Monaco-style inputs) may not commit synthetic text: `Input.insertText` after a JS selection can update only the visible DOM while the underlying definition keeps the old value, and a later save silently persists that old value. Use real input events instead: triple-click to select the field content, Backspace, per-character `Input.dispatchKeyEvent` with `text`, then Tab to commit. After saving, reload the page and read the server state (code view, definition, or API) to verify; the editor display alone is not proof.
