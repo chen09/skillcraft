@@ -103,6 +103,7 @@ $taskServerArgv = @($taskNode, $taskEntry, '--browser-url=http://127.0.0.1:9222'
 - Check argument types before sending. Numbers and arrays are not strings: `timeoutMs`, `limit`, `offset` take numbers, `todos` takes an array. A schema rejection ("must be a number") means nothing ran; fix the type and retry once, do not resend the identical call.
 - When the user must choose, call the host's structured choice control (for example `ask_user_question`) with the recommended option first. Fall back to a lettered text list only if the control is unavailable, and say why.
 - Finish every reply. If output may be cut off, put the conclusion and the decision needed first.
+- Delegating read-only inventories that call `gh`, `git`, or other native CLIs: do not use the `readonly` preset. Its sandbox runs PowerShell in ConstrainedLanguage mode and blocks named pipes, so `gh.exe` fails to start (access to the named pipe is denied) and the child can verify nothing. Use the `general` preset and state "no writes" in the brief.
 
 ## Browser UI Editing And Automation Gates
 
