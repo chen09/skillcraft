@@ -97,6 +97,13 @@ $taskServerArgv = @($taskNode, $taskEntry, '--browser-url=http://127.0.0.1:9222'
 - For a future repair, validate the current package version, schemas, requested page content, and output file again. Do not substitute this historical result or a `dry_run` for current verification.
 - Official entrypoint reference: https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/advanced-usage.md
 
+## DSH Tool-Call Hygiene
+
+- A tool call must be a real call. Never type tool-call markup or JSON into the reply text: it executes nothing, shows the user raw markup, and looks like you stopped working. If a call cannot be made, say so plainly.
+- Check argument types before sending. Numbers and arrays are not strings: `timeoutMs`, `limit`, `offset` take numbers, `todos` takes an array. A schema rejection ("must be a number") means nothing ran; fix the type and retry once, do not resend the identical call.
+- When the user must choose, call the host's structured choice control (for example `ask_user_question`) with the recommended option first. Fall back to a lettered text list only if the control is unavailable, and say why.
+- Finish every reply. If output may be cut off, put the conclusion and the decision needed first.
+
 ## Browser UI Editing And Automation Gates
 
 - Rich designers (flow editors, Monaco-style inputs) may not commit synthetic text: `Input.insertText` after a JS selection can update only the visible DOM while the underlying definition keeps the old value, and a later save silently persists that old value. Use real input events instead: triple-click to select the field content, Backspace, per-character `Input.dispatchKeyEvent` with `text`, then Tab to commit. After saving, reload the page and read the server state (code view, definition, or API) to verify; the editor display alone is not proof.
