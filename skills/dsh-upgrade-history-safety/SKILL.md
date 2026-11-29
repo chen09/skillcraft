@@ -17,10 +17,10 @@ description: Safely upgrade, rebuild, switch, or repair a local DeepSeek Harness
 1. State the candidate version, current active version, persistent `DSH_HOME`, and the planned rollback runtime. Do not use `master` when a release/tag is the stated target.
 2. Back up the whole DSH home, especially `sessions`, to a timestamped approved persistent location with sufficient space, independently recoverable from the runtime. Record that the copy completed before any upgrade mutation.
 3. Build/install the candidate runtime in a parallel directory. Do not switch the launcher, scheduled task, or shortcut yet.
-4. Run the complete candidate preflight using [scripts/Invoke-DSH-History-Preflight.ps1](scripts/Invoke-DSH-History-Preflight.ps1). It uses the candidate's format catalog to dry-run every highest historical session generation and runs the independent `dsh-codex` repair preflight.
+4. Stage a verified, independent copy of the sessions under an isolated DSH home. Run the target runtime's reader and the independent `dsh-codex` preview against that copy with the target release's event catalog. Follow the checks below before using [scripts/Invoke-DSH-History-Preflight.ps1](scripts/Invoke-DSH-History-Preflight.ps1).
 5. If **any** preflight failure remains, stop the upgrade cutover. Do not mark the runtime update as complete. Diagnose the exact event/schema and add a narrow, tested migration that creates only a new current generation.
-6. Only after a 0-failure dry-run, stop every DSH writer (scheduled supervisor, worker, and Web process) and verify that the actual approved listener port is no longer listening; pass that port to the helper with `-ListeningPort`. Then run the same helper with `-Apply`.
-7. Rerun the helper without `-Apply`; it must report 0 failures and 0 remaining repairs. If a separately reviewed migration was required, confirm the generated current-format sibling files coexist with unchanged older source files. The bundled reader itself performs no migration.
+6. Only after a 0-failure dry-run, stop every DSH writer (scheduled supervisor, worker, and Web process) and verify that the actual approved listener port is no longer listening. If using the helper with `-Apply`, pass that port with `-ListeningPort` and verify the catalog used by the CLI in the apply home too.
+7. After any repair, refresh the isolated copy from the resulting session tree and rerun both read-only checks. Require 0 failures and 0 remaining repairs. If a separately reviewed migration was required, confirm the generated current-format sibling files coexist with unchanged older source files. The bundled reader itself performs no migration.
 8. Switch the launcher, restart DSH, verify the authenticated Web server, and open a representative recent session plus every session previously reported as broken. If an old-session route fails, roll back the launcher rather than deleting session files.
 
 ## Read-only compatibility preflight
@@ -29,7 +29,12 @@ description: Safely upgrade, rebuild, switch, or repair a local DeepSeek Harness
 
 It is read-only: `--apply` is an explicit no-op compatibility mode and never alters a source generation. The previously needed legacy repairs have already published validated v3 siblings; keep those older generations as evidence. If a future candidate reports an unsupported shape, stop the cutover and add only an exact, lossless, independently tested sibling-generation migration. Never weaken the reader or mark an unknown event ignorable merely to make preflight pass.
 
-The independent `dsh-codex repair-session --json` preview is invoked directly from `$DSH_HOME\profiles\web\node_modules\dsh-codex\lib\bin.js`; do not route this gate through `dsh plugin exec` on Windows because that wrapper can leave a detached package-manager child after a cold build.
+Before running either reader:
+
+- Copy the session files into a separate preflight directory. Preserve relative paths and generation names. Compare each copied file's SHA-256 with the corresponding file in the verified backup. Require a regular file with a link count of 1 for each copy. A hard link can pass the SHA-256 check and still fail `dsh-codex` with `source must be a single-link regular file`. Recreate any linked or mismatched input as a separate file and verify it again before running the preview.
+- Use the event catalog shipped with or resolved by the exact target DSH runtime. In the isolated environment, check the package version and resolved location of `@deepseek-ai/dsh-session-format-catalog` from the independent CLI's import context and compare them with the target runtime's dependency tree. If the CLI resolves a different catalog, use a compatible isolated CLI installation that resolves the target catalog, then verify resolution again. An older active profile can label events supported by the target as unsupported. Keep the old production dependency tree out of this check.
+
+Invoke the verified `dsh-codex` binary directly with `repair-session <copied-sessions-directory> --json` and omit `--apply`. On Windows, `dsh plugin exec` can leave a detached package-manager child after a cold build. The PowerShell helper uses the CLI under `-DshHome` without checking catalog resolution itself. Point the dry-run at the isolated home only after verifying that CLI and its catalog. Run both readers on the same copy and inspect both summaries before cutover.
 
 ## Post-upgrade tool and plugin-install gates
 
@@ -51,22 +56,23 @@ On Windows, resolve the installed skill directory and approved candidate runtime
 
 ```powershell
 & (Join-Path $skillRoot 'scripts/Invoke-DSH-History-Preflight.ps1') `
-  -RuntimeRoot $candidateRuntime -DshHome $persistentDshHome `
+  -RuntimeRoot $candidateRuntime -DshHome $isolatedPreflightHome `
   -MaintenanceScript (Join-Path $skillRoot 'scripts/Repair-DSH-History.mjs')
 ```
 
-After the dry-run passes and all DSH writers are stopped:
+After the dry-run passes, all DSH writers are stopped, and the CLI in the apply home resolves the verified target catalog:
 
 ```powershell
 & (Join-Path $skillRoot 'scripts/Invoke-DSH-History-Preflight.ps1') `
   -RuntimeRoot $candidateRuntime -DshHome $persistentDshHome `
+  -ListeningPort $approvedListenerPort `
   -MaintenanceScript (Join-Path $skillRoot 'scripts/Repair-DSH-History.mjs') -Apply
 ```
 
 The helper returns non-zero on any failure, remaining repair, invalid candidate runtime, running service on the configured listener port during `-Apply`, or disagreement between independent preflights. Treat this as a hard release gate.
 
-On macOS/Linux, the bundled Node reader is available but the PowerShell process/port check is Windows-specific. With target-local `DSH_RUNTIME_ROOT` and `DSH_HOME` set, run `node <skill-dir>/scripts/Repair-DSH-History.mjs <DSH_HOME>/sessions --json`, then the installed `dsh-codex/lib/bin.js repair-session --json` directly. Inspect both exit codes and all failures/pending results. Determine and stop every writer using the target host's own process/service controls before any actual migration. macOS execution has not been validated by MCC; source-layout compatibility and real history opens must be independently verified there.
+On macOS/Linux, the bundled Node reader is available but the PowerShell process/port check is Windows-specific. Set `DSH_RUNTIME_ROOT` to the candidate and `DSH_HOME` to the isolated preflight home. Run `node <skill-dir>/scripts/Repair-DSH-History.mjs <DSH_HOME>/sessions --json`, then run the verified `dsh-codex` binary with `repair-session <DSH_HOME>/sessions --json`. Inspect both exit codes and all failures/pending results. Determine and stop every writer using the target host's own process/service controls before any actual migration. macOS execution has not been validated by MCC; source-layout compatibility and real history opens must be independently verified there.
 
 ## Reporting requirement
 
-Before saying an upgrade or repair is complete, report: candidate version/commit, backup location, dry-run summary, applied-session count, post-apply zero-failure summary, raw-source preservation evidence, service health, and actual session-open verification. Update the active continuity handoff with these facts.
+Before saying an upgrade or repair is complete, record the candidate version/commit, resolved event catalog, backup location, copy verification and both dry-run summaries. Include the applied-session count, post-apply zero-failure summaries, raw-source preservation evidence, service health and actual session-open verification. Update the active continuity handoff with these facts.
