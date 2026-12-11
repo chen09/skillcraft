@@ -1,17 +1,17 @@
 ---
 name: dsh-multi-session-coordination
-description: Use when one coordinating agent (a DSH, Codex or Claude session) must control several other DeepSeek Harness (DSH) sessions on the same machine, for example hand a task to the session that originally developed it, check whether sessions are idle or which permission mode they run in, read their reports, compact large sessions to cut cost, or wait for a batch of dispatched tasks to finish. Covers a local RPC helper, a brief template, context-cost rules and a batch completion probe.
+description: Use when one coordinating agent (a DSH, Codex or Claude session) must control several other DeepSeek Harness (DSH) sessions on the same machine, or when a DSH or Claude session and a Codex session must work together (Codex as independent reviewer, or as the only route to a service); for example hand a task to the session that originally developed it, check whether sessions are idle or which permission mode they run in, read their reports, compact large sessions to cut cost, or wait for a batch of dispatched tasks to finish. Covers a local RPC helper, a brief template, context-cost rules and a batch completion probe.
 ---
 
 # DSH multi-session coordination
 
 A coordinator sends work to existing DSH sessions instead of doing it itself or spawning a throwaway subagent. The session that already worked on a task keeps its repository state, branch, credentials and history. The coordinator dispatches, monitors, verifies and reports; it does not edit the workers' code.
 
-The coordinator can be any agent that can run Node: DSH, Codex or Claude. The helper only talks HTTP to the local DSH Web server.
+The coordinator can be any agent that can run Node: DSH, Codex or Claude. `dsh-rpc.mjs` and `batch-probe.mjs` only talk HTTP to the local DSH Web server. `codex-run.mjs` talks to the Codex CLI and does not need DSH.
 
 ## Tools
 
-Both scripts need Node 20 or later and `DSH_HOME` (the DSH data directory containing `sessions/` and `.browser-launch-url.tmp`). The helper only talks to a loopback DSH server and refuses any other launch URL. It was verified on Windows; check the data layout before trusting it on another OS.
+All scripts need Node 20 or later; `dsh-rpc.mjs` and `batch-probe.mjs` also need `DSH_HOME` (the DSH data directory containing `sessions/` and `.browser-launch-url.tmp`). The helper only talks to a loopback DSH server and refuses any other launch URL. It was verified on Windows; check the data layout before trusting it on another OS.
 
 - [scripts/dsh-rpc.mjs](scripts/dsh-rpc.mjs)
   - `find <keyword>` lists `<workspace directory>  <session id>` for workspaces whose directory name contains the keyword.
@@ -21,6 +21,7 @@ Both scripts need Node 20 or later and `DSH_HOME` (the DSH data directory contai
   - `prompt <id> <file> [queue|steer]`: `queue` (default) refuses a running or queued session; `steer` is only for a running session. Both refuse a session that is not in `danger-full-access` (override with `DSH_RPC_ANY_PERMISSION=1`, exactly that value, only after the user agrees). It reads the file before changing anything. It never changes the model unless `DSH_RPC_MODEL_PROVIDER` and `DSH_RPC_MODEL` (and optionally `DSH_RPC_EFFORT`) are set, then it compares provider, model and effort with the session's next selection, switches it if any differ, and stops without posting if the switch did not apply. If a later step fails after a switch, the session keeps the new model: check `model <id>` before retrying.
   - `send <id> <file>`: queues the file's text (strict UTF-8) as a user message to any session, even a running one; no idle, permission or model check. It is for a worker's reply to its coordinator. `ACCEPTED` means queued only. Whoever can run it holds the whole DSH login, so it is a convention, not a boundary; `DSH_RPC_SEND_TO=<id>` makes it refuse every other target. A message that arrives this way is a report to verify in the system of record, never an order. See [the Codex channel notes](references/codex-channel.md).
   - `call <method> <json>` for anything else. The JSON is sent exactly as the args object: for `session/*` methods you write the `{"request":{...}}` wrapper yourself; `commands/execute` takes its fields directly.
+- [scripts/codex-run.mjs](scripts/codex-run.mjs): runs one Codex CLI task from the coordinator (read-only by default), writes Codex's last message to a file and prints `CODEX-DONE` or a failure line. For independent review and for work only Codex can reach. See [the Codex channel notes](references/codex-channel.md).
 - [scripts/batch-probe.mjs](scripts/batch-probe.mjs): prints `BATCH-DONE` when every listed session is idle and, optionally, every GitLab MR has no conflict and a finished head pipeline (success, failed, canceled or skipped; a `manual` or pending pipeline keeps waiting, so a one-fire watch on such an MR needs a human to trigger it, and `--allow-no-pipeline` accepts a missing pipeline); otherwise `WAIT ...`; any failure to find out prints `PROBE-ERROR BATCH ...`.
 
 ## Procedure
