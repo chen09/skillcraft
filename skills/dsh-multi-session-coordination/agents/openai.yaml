@@ -1,0 +1,4 @@
+interface:
+  display_name: "DSH Multi-Session Coordination"
+  short_description: "Coordinate work across several local DSH sessions."
+  default_prompt: "Use $dsh-multi-session-coordination to dispatch, monitor and compact other DSH sessions."

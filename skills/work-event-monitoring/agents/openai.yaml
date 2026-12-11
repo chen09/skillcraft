@@ -1,0 +1,4 @@
+interface:
+  display_name: "Work Event Monitoring"
+  short_description: "Wake an agent on new Asana, GitLab, GitHub or message events."
+  default_prompt: "Use $work-event-monitoring to set up a read-only probe and watcher for new work events."
