@@ -11,20 +11,20 @@ The coordinator can be any agent that can run Node: DSH, Codex or Claude. The he
 
 ## Tools
 
-Both scripts need `DSH_HOME` (the DSH data directory containing `sessions/` and `.browser-launch-url.tmp`). The helper was verified on Windows; check the data layout before trusting it on another OS.
+Both scripts need Node 20 or later and `DSH_HOME` (the DSH data directory containing `sessions/` and `.browser-launch-url.tmp`). The helper only talks to a loopback DSH server and refuses any other launch URL. It was verified on Windows; check the data layout before trusting it on another OS.
 
 - [scripts/dsh-rpc.mjs](scripts/dsh-rpc.mjs)
   - `find <keyword>` lists `<workspace directory>  <session id>` for workspaces whose directory name contains the keyword.
   - `state <id>`: idle means `running === false`. `active` can stay `true` on an idle session.
   - `perm <id>`, `model <id>`, `ctx <id>`: permission preset, model used next, context size in tokens.
   - `compact <id>`: runs `/compact`; refuses a running session.
-  - `prompt <id> <file> [queue|steer]`: `queue` (default) refuses a running or queued session; `steer` is only for a running session. Both refuse a session that is not in `danger-full-access` (override with `DSH_RPC_ANY_PERMISSION=1` only after the user agrees). It reads the file before changing anything. It never changes the model unless `DSH_RPC_MODEL_PROVIDER` and `DSH_RPC_MODEL` (and optionally `DSH_RPC_EFFORT`) are set, then it switches the target first and aborts if the switch did not apply.
-  - `call <method> <json>` for anything else. `session/*` args are wrapped as `{"request":{...}}`; `commands/execute` is not.
-- [scripts/batch-probe.mjs](scripts/batch-probe.mjs): prints `BATCH-DONE` when every listed session is idle and, optionally, every GitLab MR has no conflict and a finished head pipeline; otherwise `WAIT ...`.
+  - `prompt <id> <file> [queue|steer]`: `queue` (default) refuses a running or queued session; `steer` is only for a running session. Both refuse a session that is not in `danger-full-access` (override with `DSH_RPC_ANY_PERMISSION=1`, exactly that value, only after the user agrees). It reads the file before changing anything. It never changes the model unless `DSH_RPC_MODEL_PROVIDER` and `DSH_RPC_MODEL` (and optionally `DSH_RPC_EFFORT`) are set, then it compares provider, model and effort with the session's next selection, switches it if any differ, and stops without posting if the switch did not apply. If a later step fails after a switch, the session keeps the new model: check `model <id>` before retrying.
+  - `call <method> <json>` for anything else. The JSON is sent exactly as the args object: for `session/*` methods you write the `{"request":{...}}` wrapper yourself; `commands/execute` takes its fields directly.
+- [scripts/batch-probe.mjs](scripts/batch-probe.mjs): prints `BATCH-DONE` when every listed session is idle and, optionally, every GitLab MR has no conflict and a finished head pipeline (success, failed, canceled or skipped; a `manual` or pending pipeline keeps waiting, so a one-fire watch on such an MR needs a human to trigger it, and `--allow-no-pipeline` accepts a missing pipeline); otherwise `WAIT ...`; any failure to find out prints `PROBE-ERROR BATCH ...`.
 
 ## Procedure
 
-1. Locate the target sessions with `find`. For every target confirm `state` is idle and `perm` is `danger-full-access` before writing any brief. A `workspace-write` session hits approval prompts that nobody answers. Whether a session may run with full access is the user's decision: ask the user to switch it; do not switch it yourself or override the check.
+1. Locate the target sessions with `find`. For every target confirm `state` is idle and `perm` is `danger-full-access` before writing any brief. A `workspace-write` session hits approval prompts that nobody answers, which is why the helper requires full access; a task that really needs less should be run by the user in that session instead. Whether a session may run with full access is the user's decision: ask the user to switch it; do not switch it yourself or override the check.
 2. Read `ctx` for each target and apply the cost rule below.
 3. Write one self-contained brief per session ([brief template](references/brief-template.md)). State whose task it is and which credentials and commit identity to use. Never let a worker use another person's credentials.
 4. Post with `prompt`. Record which session got which brief.

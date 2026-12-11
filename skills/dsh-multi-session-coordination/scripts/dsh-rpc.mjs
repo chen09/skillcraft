@@ -16,7 +16,8 @@
 //   DSH_RPC_MODEL_PROVIDER, DSH_RPC_MODEL, DSH_RPC_EFFORT
 //                              optional. When provider and model are set, `prompt` first switches the target session
 //                              to that model if its next model differs. Unset = never touch the model.
-//   DSH_RPC_ANY_PERMISSION=1   let `prompt` post to a session that is not in danger-full-access.
+//   DSH_RPC_ANY_PERMISSION=1   (exactly 1) let `prompt` post to a session that is not in danger-full-access.
+// Needs Node 20 or later (Headers.getSetCookie). `call` sends the JSON you give as the args object, unchanged.
 //
 // Contract used (verified on DSH Web, Windows): the launch URL file is exchanged for a session cookie; requests are
 // POST <origin>/api/<method> with {type:"client-request", rpcId, method, payload:{args}}. session/* methods wrap
@@ -44,8 +45,13 @@ if (cmd === 'find') {
 }
 
 let launch; let base;
-try { launch = readFileSync(join(DATA, '.browser-launch-url.tmp'), 'utf8').trim(); base = new URL(launch).origin; }
-catch { console.log('Cannot read a valid launch URL from DSH_HOME/.browser-launch-url.tmp (is DSH Web running?)'); process.exit(1); } // never print the URL or the parse error: it holds the login token
+try {
+  launch = readFileSync(join(DATA, '.browser-launch-url.tmp'), 'utf8').trim();
+  const u = new URL(launch);
+  // The launch URL carries a login token. Only ever send it to this machine.
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname) || !['http:', 'https:'].includes(u.protocol)) throw new Error('not loopback');
+  base = u.origin;
+} catch { console.log('DSH_HOME/.browser-launch-url.tmp is missing, invalid or not a loopback URL (is DSH Web running on this machine?)'); process.exit(1); } // never print the URL or the parse error: it holds the login token
 async function login() {
   const r = await fetch(launch, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
   const cookie = r.headers.getSetCookie().map((s) => s.split(';')[0]).join('; ');
@@ -56,6 +62,7 @@ async function rpc(cookie, method, args, timeoutMs = 60000) {
   const r = await fetch(base + '/api/' + method, {
     method: 'POST',
     headers: { Cookie: cookie, Origin: base, 'Content-Type': 'application/json' },
+    redirect: 'manual',
     body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method, payload: { args } }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -89,15 +96,16 @@ async function main() {
     if (mode === 'queue' && busy) { console.log('BUSY ' + JSON.stringify(st)); return 2; }
     if (mode === 'steer' && !st.running) { console.log('NOT-RUNNING: steer only applies to a running session; use queue'); return 2; }
     const pm = (await proj(a1)).permissions?.currentValue;
-    if (pm !== 'danger-full-access' && !process.env.DSH_RPC_ANY_PERMISSION) { console.log('PERMISSION ' + pm + ' (need danger-full-access; set DSH_RPC_ANY_PERMISSION=1 to override)'); return 3; }
+    if (pm !== 'danger-full-access' && process.env.DSH_RPC_ANY_PERMISSION !== '1') { console.log('PERMISSION ' + pm + ' (need danger-full-access; set DSH_RPC_ANY_PERMISSION=1 to override)'); return 3; }
     const { DSH_RPC_MODEL_PROVIDER: provider, DSH_RPC_MODEL: model, DSH_RPC_EFFORT: effort } = process.env;
     if (provider && model) {
       const nm = await nextModel(a1);
-      if (nm?.model !== model) {
+      const matches = (x) => x?.model === model && x?.provider === provider && (!effort || x?.reasoningEffort === effort);
+      if (!matches(nm)) {
         await rpc(cookie, 'session/selectModel', { request: { sessionId: a1, provider, model, ...(effort ? { reasoningEffort: effort } : {}) } });
         const chk = await nextModel(a1);
         console.log('MODEL-SET ' + (nm?.model ?? '?') + ' -> ' + chk?.model);
-        if (chk?.model !== model) { console.log('MODEL-NOT-APPLIED'); return 4; }
+        if (!matches(chk)) { console.log('MODEL-NOT-APPLIED (nothing was posted; check `model <id>` for the current selection)'); return 4; }
       }
     }
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
