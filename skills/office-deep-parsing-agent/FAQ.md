@@ -1,5 +1,7 @@
 # FAQ
 
+> `<skill_dir>` is the directory that contains `SKILL.md`. Quote it in the commands below if its path contains spaces.
+
 ## Q1. Can this skill run in any repository?
 
 Yes. Runtime is bundled under `runtime/`, so scripts do not depend on repository-specific `tools/` paths.
@@ -18,7 +20,7 @@ Some file converters are optional extras in MarkItDown.
 If `.xlsx`, `.xls`, `.docx` or `.pptx` markdown extraction fails, run the command below; `requirements.txt` selects `markitdown[xlsx,xls,docx,pptx]`:
 
 ```bash
-python -m pip install -r <skill_dir>/scripts/requirements.txt
+python -m pip install -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 ## Q3. How is `.xls` handled?

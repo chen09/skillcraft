@@ -2,7 +2,7 @@
 
 ## Unreleased - Dependency pinning and capability probe
 
-- `scripts/requirements.txt` now pins `markitdown[xlsx,xls,docx,pptx]>=0.1`, `openpyxl>=3.1.5` and `xlrd>=2.0.2`. A bare `markitdown` install logged `MissingDependencyException` and status `failed` on every `.xlsx` while the run still exited 0.
+- `scripts/requirements.txt` now lists `markitdown[xlsx,xls,docx,pptx]>=0.1`, `openpyxl>=3.1.5` and `xlrd>=2.0.2` as minimum versions. In the tested environment a bare `markitdown` install lacked the `.xlsx` dependencies, so Markdown extraction logged `MissingDependencyException` and status `failed` for the workbook; the pipeline exit code was unchanged.
 - `scripts/smoke_test.py` gained `markitdown_xlsx_conversion`, which converts a tiny workbook through the pipeline's own launch path and checks a marker value. When a core import fails it prints the report and skips the dependent checks instead of raising.
 - Replaced the stale `.cursor/skills/...` paths with `<skill_dir>` and made `requirements.txt` the single install command in README, FAQ, handoff and troubleshooting. SKILL.md now tells the agent to install missing Python dependencies itself.
 - Cross-reviewed twice with the Codex CLI (read-only); the lesson is recorded in the `evidence-validation` skill.

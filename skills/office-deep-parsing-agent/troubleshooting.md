@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> `<skill_dir>` is the directory that contains `SKILL.md`. Quote it in the commands below if its path contains spaces.
+
 ## `python` command cannot run
 
 Symptoms:
@@ -49,7 +51,7 @@ Symptoms:
 Actions:
 
 1. install MarkItDown into the same Python environment used to run the pipeline
-2. run `python -m pip install -r <skill_dir>/scripts/requirements.txt`; the file selects the MarkItDown extras (`xlsx`, `xls`, `docx`, `pptx`). Without them, conversion of that format raises `MissingDependencyException` and the log shows status `failed`
+2. run `python -m pip install -r "<skill_dir>/scripts/requirements.txt"`; the file selects the MarkItDown extras (`xlsx`, `xls`, `docx`, `pptx`). Without them, conversion of that format raises `MissingDependencyException` and the log shows status `failed`
 3. rerun pipeline or markdown stage
 
 ## Visual export missing PDF

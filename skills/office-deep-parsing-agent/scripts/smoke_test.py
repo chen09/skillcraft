@@ -93,22 +93,28 @@ def _run_markitdown_xlsx_conversion_check(skill_root: Path) -> dict[str, str]:
     from openpyxl import Workbook
     from runtime.pipeline import extract_to_markdown
 
-    marker = "smoke-marker-7431"
+    marker = "smoke-marker-7431-確認"
+    fix = f"{sys.executable} -m pip install -r {skill_root / 'scripts' / 'requirements.txt'}"
     with TemporaryDirectory(prefix="excel_skill_smoke_") as temp_dir:
         temp_root = Path(temp_dir)
         workbook_path = temp_root / "marker.xlsx"
         wb = Workbook()
-        wb.active["A1"] = marker
+        # A header row plus a data row: a lone A1 cell can be consumed as a table header.
+        wb.active["A1"] = "item"
+        wb.active["A2"] = marker
         wb.save(workbook_path)
         result = extract_to_markdown(workbook_path, temp_root / "marker.md")
-        text = (temp_root / "marker.md").read_text(encoding="utf-8", errors="replace") if result.status == "success" else ""
+        try:
+            text = (temp_root / "marker.md").read_text(encoding="utf-8") if result.status == "success" else ""
+        except UnicodeDecodeError:
+            text = ""
     if result.status == "success" and marker in text:
         return {"status": "ok", "detail": "markitdown converts .xlsx and keeps the cell value"}
     if result.status == "skipped":
-        return {"status": "warning", "detail": "markitdown is not installed; pip install -r scripts/requirements.txt"}
+        return {"status": "warning", "detail": f"markitdown is not installed; run: {fix}"}
     return {
         "status": "failed",
-        "detail": "markitdown cannot convert .xlsx (missing converter extra?); pip install -r scripts/requirements.txt",
+        "detail": f"markitdown cannot convert .xlsx (missing converter extra?); run: {fix}",
     }
 
 

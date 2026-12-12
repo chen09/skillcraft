@@ -1,29 +1,31 @@
 # Handoff Guide
 
+> `<skill_dir>` is the directory that contains `SKILL.md`. Quote it in the commands below if its path contains spaces.
+
 This page is for first-time users of this skill.
 
 ## 1) Install
 
 ```bash
-python -m pip install -r <skill_dir>/scripts/requirements.txt
+python -m pip install -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 If direct internet access is blocked, use your approved package mirror or wheelhouse:
 
 ```bash
-python -m pip install --no-index --find-links "<wheelhouse_dir>" -r <skill_dir>/scripts/requirements.txt
+python -m pip install --no-index --find-links "<wheelhouse_dir>" -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 ## 2) Verify environment quickly
 
 ```bash
-python <skill_dir>/scripts/smoke_test.py
+python "<skill_dir>/scripts/smoke_test.py"
 ```
 
 ## 3) Run the pipeline
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
+python "<skill_dir>/scripts/run_pipeline.py" --input-path "<input_path>" --output-root "<output_root>"
 ```
 
 Rules:
@@ -64,5 +66,5 @@ Start from [`troubleshooting.md`](troubleshooting.md) and keep warnings visible 
 Optional reinforcement:
 
 ```bash
-python -m pip install -r <skill_dir>/scripts/requirements.txt
+python -m pip install -r "<skill_dir>/scripts/requirements.txt"
 ```

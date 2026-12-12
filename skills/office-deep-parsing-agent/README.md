@@ -1,5 +1,7 @@
 # office-deep-parsing-agent
 
+> `<skill_dir>` is the directory that contains `SKILL.md`. Quote it in the commands below if its path contains spaces.
+
 Portable Cursor Skill for deep Office analysis with traceable outputs.
 
 Formerly `excel-deep-parsing-agent`. The rename reflects that the skill now handles Office-wide specification packages, not just Excel workbooks. Update local installs and prompts to use `office-deep-parsing-agent`.
@@ -52,25 +54,25 @@ Use a virtual environment or other Python runtime that already has the required 
 Install dependencies:
 
 ```bash
-python -m pip install -r <skill_dir>/scripts/requirements.txt
+python -m pip install -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 If the network is restricted, install from an internal mirror or wheelhouse, for example:
 
 ```bash
-python -m pip install --no-index --find-links "<wheelhouse_dir>" -r <skill_dir>/scripts/requirements.txt
+python -m pip install --no-index --find-links "<wheelhouse_dir>" -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 Smoke test:
 
 ```bash
-python <skill_dir>/scripts/smoke_test.py
+python "<skill_dir>/scripts/smoke_test.py"
 ```
 
 Full run:
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
+python "<skill_dir>/scripts/run_pipeline.py" --input-path "<input_path>" --output-root "<output_root>"
 ```
 
 Operator choices:
@@ -95,7 +97,7 @@ Operator choices:
 Recommended optional setup:
 
 ```bash
-python -m pip install -r <skill_dir>/scripts/requirements.txt
+python -m pip install -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 On Windows, installing requirements includes `pywin32`; if it is unavailable, the runtime falls back to PowerShell COM for Excel PDF export/conversion.

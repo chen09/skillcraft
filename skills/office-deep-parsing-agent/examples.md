@@ -1,17 +1,19 @@
 # Examples
 
+> `<skill_dir>` is the directory that contains `SKILL.md`. Quote it in the commands below if its path contains spaces.
+
 ## Smoke Check
 
 Run this first with the same Python interpreter that will run the pipeline:
 
 ```bash
-python <skill_dir>/scripts/smoke_test.py
+python "<skill_dir>/scripts/smoke_test.py"
 ```
 
 Then confirm arguments resolve:
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py --help
+python "<skill_dir>/scripts/run_pipeline.py" --help
 ```
 
 ## Example 1: Single Excel file
@@ -19,7 +21,7 @@ python <skill_dir>/scripts/run_pipeline.py --help
 Use this when the input is one workbook.
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py \
+python "<skill_dir>/scripts/run_pipeline.py" \
   --input-path "D:/designs/ZU1A3-D511ACA126.xls" \
   --output-root "D:/analysis/aca126"
 ```
@@ -40,7 +42,7 @@ Expected outputs:
 Use this when the input includes subfolders with mixed files.
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py \
+python "<skill_dir>/scripts/run_pipeline.py" \
   --input-path "D:/design-packages/AP-support" \
   --output-root "D:/analysis/ap-support"
 ```
@@ -55,7 +57,7 @@ Notes:
 Use this when user asks specifically for upload/download design books.
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py \
+python "<skill_dir>/scripts/run_pipeline.py" \
   --input-path "D:/design-packages/AP-support" \
   --output-root "D:/analysis/ap-upload" \
   --ocr-backend local
@@ -72,13 +74,13 @@ Then review:
 Use this when workbook analysis is already done and only visual understanding must be retried.
 
 ```bash
-python <skill_dir>/scripts/export_visuals.py \
+python "<skill_dir>/scripts/export_visuals.py" \
   --workbook "D:/designs/ZU1A3-D511ACL017.xls" \
   --output-dir "D:/analysis/retry-visuals"
 ```
 
 ```bash
-python <skill_dir>/scripts/ocr_runner.py \
+python "<skill_dir>/scripts/ocr_runner.py" \
   --visual-root "D:/analysis/retry-visuals" \
   --ocr-output "D:/analysis/retry-ocr" \
   --backend local
@@ -87,7 +89,7 @@ python <skill_dir>/scripts/ocr_runner.py \
 ## Example 5: Mixed Office folder (Excel + Word + PowerPoint)
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py \
+python "<skill_dir>/scripts/run_pipeline.py" \
   --input-path "D:/design-packages/mixed-office" \
   --output-root "D:/analysis/mixed-office"
 ```

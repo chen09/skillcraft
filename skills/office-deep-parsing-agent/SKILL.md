@@ -101,36 +101,38 @@ These scripts use bundled runtime code under `runtime/` so the skill can be shar
 
 In the commands below, `<skill_dir>` is the directory that contains this SKILL.md (for DSH, the Base directory the skill tool reports). Do not assume a `.cursor` path exists.
 
-If a required Python dependency is missing, install it yourself from `<skill_dir>/scripts/requirements.txt` and continue; do not ask the user to do it. `requirements.txt` is the single source for the install command, including the MarkItDown extras (`xlsx`, `xls`, `docx`, `pptx`).
+If a Python dependency that an enabled workflow needs is missing, install it from `"<skill_dir>/scripts/requirements.txt"` with the interpreter that runs the pipeline (the task's virtual environment when there is one), provided package installation and the package source are authorized for this task. In an offline or proxied environment use the approved mirror or wheelhouse shown below. `requirements.txt` is the single source for the install command, including the MarkItDown extras (`xlsx`, `xls`, `docx`, `pptx`).
+
+If an optional capability is still unavailable afterwards, report it and continue with the available workflow; if a core dependency is unavailable, report the blocker. LibreOffice (`soffice`) and Tesseract are separate system prerequisites; installing them needs separate authorization.
 
 Install baseline dependencies:
 
 ```bash
-python -m pip install -r <skill_dir>/scripts/requirements.txt
+python -m pip install -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 For offline or proxied environments, install from an approved mirror or wheelhouse:
 
 ```bash
-python -m pip install --no-index --find-links "<wheelhouse_dir>" -r <skill_dir>/scripts/requirements.txt
+python -m pip install --no-index --find-links "<wheelhouse_dir>" -r "<skill_dir>/scripts/requirements.txt"
 ```
 
 Run full pipeline:
 
 ```bash
-python <skill_dir>/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
+python "<skill_dir>/scripts/run_pipeline.py" --input-path "<input_path>" --output-root "<output_root>"
 ```
 
 Run only visual export:
 
 ```bash
-python <skill_dir>/scripts/export_visuals.py --workbook "<workbook_path>" --output-dir "<visual_output_dir>"
+python "<skill_dir>/scripts/export_visuals.py" --workbook "<workbook_path>" --output-dir "<visual_output_dir>"
 ```
 
 Run only OCR stage:
 
 ```bash
-python <skill_dir>/scripts/ocr_runner.py --visual-root "<visual_output_dir>" --ocr-output "<ocr_output_dir>" --backend local
+python "<skill_dir>/scripts/ocr_runner.py" --visual-root "<visual_output_dir>" --ocr-output "<ocr_output_dir>" --backend local
 ```
 
 ## Required Output Set
