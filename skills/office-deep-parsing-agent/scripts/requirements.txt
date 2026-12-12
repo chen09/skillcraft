@@ -1,12 +1,14 @@
 # Core parser dependency.
-openpyxl>=3.1
+openpyxl>=3.1.5
 
 # Optional but recommended for visual/OCR and richer Office parsing.
 pillow>=10
 # Optional wrapper; runtime falls back to tesseract CLI when absent.
 pytesseract>=0.3
 pypdfium2>=4
-markitdown>=0.1
+markitdown[xlsx,xls,docx,pptx]>=0.1
+# Floors required by the pandas that MarkItDown uses for .xlsx/.xls (older versions fail at conversion time).
+xlrd>=2.0.2
 python-docx>=1.1
 python-pptx>=1.0
 pywin32>=306; platform_system=="Windows"

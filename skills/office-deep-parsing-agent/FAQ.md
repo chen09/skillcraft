@@ -15,10 +15,10 @@ Yes for normal runs. It gives a broad first-pass Markdown view for arbitrary Off
 ## Q2-1. Why can markitdown fail even when installed?
 
 Some file converters are optional extras in MarkItDown.
-If `.xlsx` or `.docx` markdown extraction fails, install:
+If `.xlsx`, `.xls`, `.docx` or `.pptx` markdown extraction fails, run the command below; `requirements.txt` selects `markitdown[xlsx,xls,docx,pptx]`:
 
 ```bash
-python -m pip install "markitdown[all]"
+python -m pip install -r <skill_dir>/scripts/requirements.txt
 ```
 
 ## Q3. How is `.xls` handled?

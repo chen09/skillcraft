@@ -49,7 +49,7 @@ Symptoms:
 Actions:
 
 1. install MarkItDown into the same Python environment used to run the pipeline
-2. prefer `python -m pip install "markitdown[all]"`
+2. run `python -m pip install -r <skill_dir>/scripts/requirements.txt`; the file selects the MarkItDown extras (`xlsx`, `xls`, `docx`, `pptx`). Without them, conversion of that format raises `MissingDependencyException` and the log shows status `failed`
 3. rerun pipeline or markdown stage
 
 ## Visual export missing PDF

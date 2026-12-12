@@ -60,7 +60,7 @@ Non-goals:
 Before full run, probe required capabilities and record status in logs:
 
 - Python runtime
-- markitdown availability
+- markitdown availability, and that it can really convert a tiny `.xlsx` (an installed executable can still lack a converter extra; `scripts/smoke_test.py` runs this check)
 - Excel automation availability on Windows (if needed)
 - LibreOffice/soffice availability (if needed)
 - OCR backend availability
@@ -99,34 +99,38 @@ Use these scripts as defaults instead of ad-hoc one-liners:
 
 These scripts use bundled runtime code under `runtime/` so the skill can be shared across repositories without requiring a project-local parser module.
 
+In the commands below, `<skill_dir>` is the directory that contains this SKILL.md (for DSH, the Base directory the skill tool reports). Do not assume a `.cursor` path exists.
+
+If a required Python dependency is missing, install it yourself from `<skill_dir>/scripts/requirements.txt` and continue; do not ask the user to do it. `requirements.txt` is the single source for the install command, including the MarkItDown extras (`xlsx`, `xls`, `docx`, `pptx`).
+
 Install baseline dependencies:
 
 ```bash
-python -m pip install -r .cursor/skills/office-deep-parsing-agent/scripts/requirements.txt
+python -m pip install -r <skill_dir>/scripts/requirements.txt
 ```
 
 For offline or proxied environments, install from an approved mirror or wheelhouse:
 
 ```bash
-python -m pip install --no-index --find-links "<wheelhouse_dir>" -r .cursor/skills/office-deep-parsing-agent/scripts/requirements.txt
+python -m pip install --no-index --find-links "<wheelhouse_dir>" -r <skill_dir>/scripts/requirements.txt
 ```
 
 Run full pipeline:
 
 ```bash
-python .cursor/skills/office-deep-parsing-agent/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
+python <skill_dir>/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
 ```
 
 Run only visual export:
 
 ```bash
-python .cursor/skills/office-deep-parsing-agent/scripts/export_visuals.py --workbook "<workbook_path>" --output-dir "<visual_output_dir>"
+python <skill_dir>/scripts/export_visuals.py --workbook "<workbook_path>" --output-dir "<visual_output_dir>"
 ```
 
 Run only OCR stage:
 
 ```bash
-python .cursor/skills/office-deep-parsing-agent/scripts/ocr_runner.py --visual-root "<visual_output_dir>" --ocr-output "<ocr_output_dir>" --backend local
+python <skill_dir>/scripts/ocr_runner.py --visual-root "<visual_output_dir>" --ocr-output "<ocr_output_dir>" --backend local
 ```
 
 ## Required Output Set

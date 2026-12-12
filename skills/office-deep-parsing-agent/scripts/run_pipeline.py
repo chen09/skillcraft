@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 def _skill_root() -> Path:
-    # .../.cursor/skills/office-deep-parsing-agent
+    # <skill_dir>, the directory that holds SKILL.md
     return Path(__file__).resolve().parents[1]
 
 

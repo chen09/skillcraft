@@ -82,6 +82,36 @@ def _run_visual_workbook_queue_regression(skill_root: Path) -> dict[str, str]:
     return {"status": "ok" if ok else "failed", "detail": "processable visual workbook queues Vision task"}
 
 
+def _run_markitdown_xlsx_conversion_check(skill_root: Path) -> dict[str, str]:
+    """Convert a tiny workbook through the same launch path the pipeline uses.
+
+    An installed `markitdown` executable can still lack a converter extra (for example `[xlsx]`),
+    so presence alone does not prove that Markdown extraction works.
+    """
+    if str(skill_root) not in sys.path:
+        sys.path.insert(0, str(skill_root))
+    from openpyxl import Workbook
+    from runtime.pipeline import extract_to_markdown
+
+    marker = "smoke-marker-7431"
+    with TemporaryDirectory(prefix="excel_skill_smoke_") as temp_dir:
+        temp_root = Path(temp_dir)
+        workbook_path = temp_root / "marker.xlsx"
+        wb = Workbook()
+        wb.active["A1"] = marker
+        wb.save(workbook_path)
+        result = extract_to_markdown(workbook_path, temp_root / "marker.md")
+        text = (temp_root / "marker.md").read_text(encoding="utf-8", errors="replace") if result.status == "success" else ""
+    if result.status == "success" and marker in text:
+        return {"status": "ok", "detail": "markitdown converts .xlsx and keeps the cell value"}
+    if result.status == "skipped":
+        return {"status": "warning", "detail": "markitdown is not installed; pip install -r scripts/requirements.txt"}
+    return {
+        "status": "failed",
+        "detail": "markitdown cannot convert .xlsx (missing converter extra?); pip install -r scripts/requirements.txt",
+    }
+
+
 def main() -> int:
     skill_root = Path(__file__).resolve().parents[1]
     if str(skill_root) not in sys.path:
@@ -116,15 +146,21 @@ def main() -> int:
         "status": "available_if_excel_installed" if platform.system() == "Windows" else "not_applicable",
         "detail": "uses pywin32 when installed, otherwise PowerShell COM on Windows",
     }
-    report["regressions"] = {
-        "malformed_xlsx_fail_soft": _run_malformed_workbook_regression(skill_root),
-        "processable_visual_workbook_vision_queue": _run_visual_workbook_queue_regression(skill_root),
-    }
+    core_ok = all(v["status"] == "ok" for v in report["imports"]["core"].values())
+    if core_ok:
+        report["regressions"] = {
+            "malformed_xlsx_fail_soft": _run_malformed_workbook_regression(skill_root),
+            "processable_visual_workbook_vision_queue": _run_visual_workbook_queue_regression(skill_root),
+            "markitdown_xlsx_conversion": _run_markitdown_xlsx_conversion_check(skill_root),
+        }
+    else:
+        # The regressions import the same core modules again; skip them so the report still prints.
+        report["regressions"] = {}
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
     failed_core = [k for k, v in report["imports"]["core"].items() if v["status"] != "ok"]
-    failed_regressions = [k for k, v in report["regressions"].items() if v["status"] != "ok"]
+    failed_regressions = [k for k, v in report["regressions"].items() if v["status"] == "failed"]
     return 1 if failed_core or failed_regressions else 0
 
 

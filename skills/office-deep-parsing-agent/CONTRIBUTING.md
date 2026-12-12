@@ -25,13 +25,13 @@ Contributions are welcome for:
 1. Run:
 
 ```bash
-python .cursor/skills/office-deep-parsing-agent/scripts/smoke_test.py
+python <skill_dir>/scripts/smoke_test.py
 ```
 
 2. Run a small pipeline case:
 
 ```bash
-python .cursor/skills/office-deep-parsing-agent/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
+python <skill_dir>/scripts/run_pipeline.py --input-path "<input_path>" --output-root "<output_root>"
 ```
 
 3. Verify final outputs with [`checklist.md`](checklist.md).
@@ -39,7 +39,7 @@ python .cursor/skills/office-deep-parsing-agent/scripts/run_pipeline.py --input-
 4. Confirm failure signaling:
 
 ```bash
-python .cursor/skills/office-deep-parsing-agent/scripts/run_pipeline.py --input-path "<missing_path>" --output-root "<output_root>"
+python <skill_dir>/scripts/run_pipeline.py --input-path "<missing_path>" --output-root "<output_root>"
 ```
 
 Expected: non-zero exit with a clear error and no empty success artifact set.
