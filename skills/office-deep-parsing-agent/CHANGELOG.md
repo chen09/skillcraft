@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Independent Markdown launchers
+
+- `extract_to_markdown` now judges the `markitdown` CLI and `python -m markitdown` independently. Each launcher writes to a private staging file that is published to the output path only after a zero exit and a non-empty regular file, so a failed attempt neither leaves output for a later attempt to claim nor destroys a valid file from an earlier run. An empty output is not a success, a launcher that cannot be started (`OSError`) is a failed attempt and its exception text is not logged (it can carry an absolute path), and an output path that cannot be written (for example a directory) is a failed attempt instead of an exception.
+- `skipped` (shown as "not installed") is now reserved for a missing top-level `markitdown` package; `No module named markitdown.__main__` and a name such as `markitdown-foo` are reported as `failed`.
+- Added `tests/test_extract_to_markdown.py` (16 cases). Eight of them fail on the previous code (4 assertion failures, 4 errors). The repository CI runs it through its existing `skills/*/tests` loop.
+
 ## Unreleased - Dependency pinning and capability probe
 
 - `scripts/requirements.txt` now lists `markitdown[xlsx,xls,docx,pptx]>=0.1`, `openpyxl>=3.1.5` and `xlrd>=2.0.2` as minimum versions. In the tested environment a bare `markitdown` install lacked the `.xlsx` dependencies, so Markdown extraction logged `MissingDependencyException` and status `failed` for the workbook; the pipeline exit code was unchanged.
