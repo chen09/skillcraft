@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import posixpath
+import os
 import re
 import shutil
 import subprocess
@@ -875,21 +876,47 @@ def extract_to_markdown(
     output_file.parent.mkdir(parents=True, exist_ok=True)
     logs: list[str] = []
     for label, command in commands:
-        returncode, log = _run_tool(command)
+        # Judge each launcher on its own. It writes to a private staging file, and the result is
+        # published to output_file only after a zero exit and a non-empty regular file. A failed
+        # attempt therefore neither leaves output for a later attempt to claim nor destroys a
+        # valid file from an earlier run.
+        staged = output_file.with_name(f".{output_file.name}.{os.getpid()}.{label.split()[0]}.tmp")
+        staged.unlink(missing_ok=True)
+        attempt = [str(staged) if part == str(output_file) else part for part in command]
+        try:
+            returncode, log = _run_tool(attempt)
+        except OSError as exc:
+            # Do not interpolate the exception: its filename can carry an absolute executable path.
+            returncode, log = 127, f"{label} could not be started ({type(exc).__name__})"
         log = _redact_paths(log, source_file, output_file)
-        if returncode == 0 and output_file.exists():
-            return MarkdownExtractionResult(
-                source_label or source_file.name,
-                output_label or output_file.name,
-                "success",
-                log.strip(),
-            )
+        log = log.replace(str(staged), output_file.name)
+        if returncode == 0 and staged.is_file() and staged.stat().st_size > 0:
+            try:
+                os.replace(staged, output_file)
+            except OSError as exc:
+                # For example the target is a directory or is locked. Report it as a failed attempt.
+                returncode, log = 1, f"{label} produced Markdown but it could not be saved ({type(exc).__name__})"
+            else:
+                return MarkdownExtractionResult(
+                    source_label or source_file.name,
+                    output_label or output_file.name,
+                    "success",
+                    log.strip(),
+                )
+        staged.unlink(missing_ok=True)
         detail = log or f"{label} exited {returncode}"
+        if returncode == 0:
+            detail = f"{label} exited 0 but wrote no Markdown output. {log}".strip()
         logs.append(f"{label}: {detail.strip()}")
     combined_log = "\n".join(logs).strip()
     status = "failed"
-    if cli is None and ("No module named markitdown" in combined_log or "No module named 'markitdown'" in combined_log):
+    # "skipped" means the top-level package is absent. A broken install such as
+    # "No module named markitdown.__main__" is a failure, not an absent tool. The module name must
+    # end at a character that cannot continue a package or distribution name.
+    package_absent = re.search(r"No module named ['\"]?markitdown['\"]?(?![\w.\-])", combined_log) is not None
+    if cli is None and package_absent:
         status = "skipped"
+
     return MarkdownExtractionResult(
         source_label or source_file.name,
         None,
