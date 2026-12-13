@@ -138,6 +138,7 @@ Before running a non-trivial PowerShell command, check these points:
 - Do not use Bash here-doc syntax in PowerShell.
 - For file operations, use native PowerShell cmdlets with `-LiteralPath`.
 - Treat `-like` and `-notlike` as wildcard operators, not literal string operators.
+- Give helper functions descriptive names and check short ones with `Get-Command <name> -All`: an alias takes precedence over a function of the same name, so a helper called `Rd` silently ran `Remove-Item` (`rd`). Alias precedence was reproduced with `gci` in Windows PowerShell 5.1 and PowerShell 7.
 - Wrap generated output in `& { ... }` before piping a `foreach` loop.
 - For native CLIs that may write benign stderr (`npm`, `node`, `playwright`, `python`, `gh`), capture output explicitly and check `$LASTEXITCODE`.
 - For secret-bearing commands, write raw output to a temp log, redact before display, then remove the temp log.
