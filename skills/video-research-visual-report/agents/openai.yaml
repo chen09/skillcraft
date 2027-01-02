@@ -1,3 +1,4 @@
-display_name: Video Research Visual Report
-short_description: Turn a video into a researched text review plus visual report.
-default_prompt: "Use the video-research-visual-report workflow on this video: [paste link]. Produce a text review, choose an appropriate visual output format, and include source links and output paths."
+interface:
+  display_name: "视频知识笔记与研究报告"
+  short_description: "从 YouTube 或本地视频提炼带时间戳的知识笔记，也可核查信源并制作长图报告。"
+  default_prompt: "用 $video-research-visual-report 把这个视频整理成带回看时间戳的 Markdown 知识笔记，提炼方法、示例和局限。"

@@ -1,9 +1,10 @@
 # Reusable Prompt
 
-Please perform deep video understanding, multi-source research, adversarial analysis, and visual reporting for this video:
+用 $video-research-visual-report 处理这段音频、视频或逐字稿：
 
-Video link:
-[paste link]
+输入：[附件 / Library文件名 / 视频链接 / 逐字稿]
+
+完成转写、摘要、真实性调查、原始信源和相关论文检索，制作这期节目的证据补充材料。生成多张有内容的图片并合成长图，不要只是把转写文字重新排成图片。
 
 Optional parameters:
 
@@ -11,21 +12,18 @@ Optional parameters:
 - Output language: [Chinese / English / bilingual]
 - Output format: [auto / long image / multiple short images / PPT / text review / all]
 - Visual style: [information report / magazine / educational / business analysis / minimal]
-- Video screenshots: [allowed / not allowed / reference only]
+- Image route: [ChatGPT Images 2.5 signed-in Chrome / available image tool / no generated images]
+- Screenshots: [allowed / not allowed / reference only]
 - Rigor level: [normal / high / academic-ish]
 - Use case: [social post / article / deck / internal research / custom]
 
 Requirements:
 
-1. Get subtitles or transcript. If unavailable, transcribe audio.
-2. Find and read original sources cited by the video.
-3. Browse official sources, third-party analysis, community feedback, and dissenting views.
-4. Do not fully trust the video author or any single source.
-5. Separate facts, claims, speculation, and uncertainty.
-6. Organize supporting, opposing, and conditional views.
-7. Perform 2-3 adversarial passes before concluding.
-8. Give practical conclusions by scenario.
-9. Decide the visual output format based on information density.
-10. Produce clear information images/pages with accurate text.
-11. If making a long image, include a `00` explainer page and check for cropped text.
-12. Deliver text review, output paths, source links, and uncertainty.
+1. Preserve machine-transcription and correction limits; do not invent timestamps.
+2. Extract material claims and verify them against opened original sources.
+3. Record supporting evidence, counterevidence, methods, source access and unresolved gaps.
+4. Add relevant papers and explain both their findings and applicability limits.
+5. Use the requested image route; do not silently substitute a version-unknown tool for Images 2.5.
+6. Generate supporting illustrations, then typeset exact numbers and sources deterministically.
+7. Review every panel, merge accepted images in order and check the long preview.
+8. Deliver a concise verdict, source-linked audit, transcript, individual panels and final long image.

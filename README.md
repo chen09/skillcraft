@@ -56,7 +56,7 @@ skillcraft/
 - `skills/dsh-multi-session-coordination`: Let one coordinating agent (DSH, Codex or Claude) dispatch work to, monitor, and compact other local DeepSeek Harness sessions, with a local RPC helper, a brief template, context-cost rules and a batch completion probe.
 - `skills/work-event-monitoring`: Wake an agent on new Asana, GitLab, GitHub or message-inbox events with read-only probes and reliable edge-trigger rules (state files, cooldown, error lines, baseline).
 - `overlays/`: Environment-neutral sections applied on top of third-party skills (find-skills, test-driven-development, writing-plans); see `overlays/README.md`.
-- `skills/video-research-visual-report`: Convert a video into a researched text review plus visual report. It covers transcript extraction, original-source checking, external opinions, adversarial analysis, information images, long images, and PPT-style outputs.
+- `skills/video-research-visual-report`: Turn a YouTube link, local video, or transcript into timestamped Markdown notes or a source-checked visual report. The optional Python helper uses yt-dlp to retrieve captions or silent video and cleans up temporary files when the session ends.
 
 ## Project Revival
 
