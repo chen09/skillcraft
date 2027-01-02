@@ -29,6 +29,11 @@ skillcraft/
     │   ├── SKILL.md
     │   ├── runtime/
     │   └── scripts/
+    ├── project-revival/
+    │   ├── SKILL.md
+    │   ├── agents/
+    │   ├── evals/
+    │   └── references/
     └── video-research-visual-report/
         ├── SKILL.md
         ├── agents/
@@ -44,6 +49,7 @@ skillcraft/
 - `skills/handoff-evidence-collector`: Collect, classify, and validate local Codex/Cursor/project handoff files without rewriting source projects.
 - `skills/office-deep-parsing-agent`: Deeply parse mixed Office packages with spreadsheet, document, visual export, OCR, and traceable summary artifacts.
 - `skills/powershell-gh-cli`: Run GitHub CLI commands safely from Windows PowerShell using JSON output and PowerShell object handling.
+- [project-revival](skills/project-revival/SKILL.md) helps decide whether to resume, simplify, replace or retire a stalled project. It compares current model capabilities with historical evidence, checks recovery under controlled faults and weighs the remaining effort.
 - [task-orchestration](skills/task-orchestration/SKILL.md): Turn requests from multiple sources into tracked tasks, verify writeback, and deliver replies through configured routes.
 - `skills/windows-powershell-safety`: Run non-trivial Windows PowerShell commands and DSH run_code programs safely, covering literal matching, native CLI stderr, loop piping, secret-safe logs, JavaScript/JSON escaping layers, MCP contract checks, and partial-effect recovery.
 - `skills/dsh-upgrade-history-safety`: Upgrade, rebuild, switch, or repair a local DeepSeek Harness installation without losing persisted session history, with a read-only preflight and a guarded repair script.
@@ -51,6 +57,16 @@ skillcraft/
 - `skills/work-event-monitoring`: Wake an agent on new Asana, GitLab, GitHub or message-inbox events with read-only probes and reliable edge-trigger rules (state files, cooldown, error lines, baseline).
 - `overlays/`: Environment-neutral sections applied on top of third-party skills (find-skills, test-driven-development, writing-plans); see `overlays/README.md`.
 - `skills/video-research-visual-report`: Convert a video into a researched text review plus visual report. It covers transcript extraction, original-source checking, external opinions, adversarial analysis, information images, long images, and PPT-style outputs.
+
+## Project Revival
+
+[Project Revival](skills/project-revival/SKILL.md) is a portable, instruction-only skill. Install the entire `skills/project-revival` directory, including its relative links. No provider or extra dependency is required.
+
+> Use $project-revival to reassess this paused project. Start from its requirements, retest earlier model limits and compare repairing, replacing and retiring it over the remaining six months. Return a recommendation only.
+
+Start with a [requirements-first design and investment comparison](skills/project-revival/references/revival-decision.md). Use the [matched comparison guide](skills/project-revival/references/comparison.md) to tell an improved workflow from a model-only gain. External reviews require authorization. A review never grants permission to change the project or deploy it.
+
+To check behavior, run the [two-stage trial](skills/project-revival/evals/decision-trial.md) without revealing the answer key, then try the [regression cases](skills/project-revival/evals/revival-behavior.md).
 
 ## Featured Release: Office Deep Parsing Agent
 
@@ -91,6 +107,7 @@ ln -s "$SKILLCRAFT_ROOT/skills/artifact-quality-gate" ~/.codex/skills/artifact-q
 ln -s "$SKILLCRAFT_ROOT/skills/handoff-evidence-collector" ~/.codex/skills/handoff-evidence-collector
 ln -s "$SKILLCRAFT_ROOT/skills/office-deep-parsing-agent" ~/.codex/skills/office-deep-parsing-agent
 ln -s "$SKILLCRAFT_ROOT/skills/powershell-gh-cli" ~/.codex/skills/powershell-gh-cli
+ln -s "$SKILLCRAFT_ROOT/skills/project-revival" ~/.codex/skills/project-revival
 ln -s "$SKILLCRAFT_ROOT/skills/windows-powershell-safety" ~/.codex/skills/windows-powershell-safety
 ln -s "$SKILLCRAFT_ROOT/skills/video-research-visual-report" ~/.codex/skills/video-research-visual-report
 ```
