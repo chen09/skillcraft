@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Revival"
+  short_description: "Retest old model limits and decide what is worth restarting"
+  default_prompt: "Use $project-revival to reassess this stalled project, test prior model limits, compare a fresh design and decide whether to resume, replace or retire it."
